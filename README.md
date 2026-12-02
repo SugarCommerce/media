@@ -54,8 +54,9 @@ Image::mime( $id, 'large' );                            // a copy's own type: 'i
 Image::path( $id, 'large' );                            // its file on this disk, or '' (offloaded, say)
 ```
 
-"A picture" is core's `wp_attachment_is_image()`: an attachment with a file whose type is an image. Prime the
-attachments of a list first (`_prime_post_caches( $ids, false, true )`) and a page of them asks the database twice.
+"A picture" is an attachment with a file whose type is an image: core's `wp_attachment_is_image()`, after checking that
+the post is an attachment at all. Prime the attachments of a list first (`_prime_post_caches( $ids, false, true )`) and
+a page of them asks the database twice.
 
 ## Security
 

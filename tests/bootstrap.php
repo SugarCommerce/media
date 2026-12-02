@@ -149,6 +149,20 @@ function get_post_meta( $id, $key = '', $single = false ) {
 }
 
 /**
+ * Core's: the post's type, false for no post. An attachment unless the
+ * stub says `'type'`.
+ *
+ * @param int $id Post id.
+ *
+ * @return string|false
+ */
+function get_post_type( $id ) {
+	$post = media_test_attachment( (int) $id );
+
+	return null === $post ? false : (string) ( $post['type'] ?? 'attachment' );
+}
+
+/**
  * Core's: the post's mime type, false for no post.
  *
  * @param int $id Post id.

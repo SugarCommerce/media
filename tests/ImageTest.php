@@ -27,6 +27,9 @@ final class ImageTest extends TestCase {
 	/** An image post whose file has gone. */
 	private const int NO_FILE = 12;
 
+	/** A post that is not an attachment, carrying an attachment's meta. */
+	private const int NOT_ATTACHMENT = 13;
+
 	/** Not in the library at all. */
 	private const int GONE = 999;
 
@@ -101,6 +104,12 @@ final class ImageTest extends TestCase {
 					],
 				],
 			],
+			self::NOT_ATTACHMENT => [
+				'type' => 'post',
+				'mime' => 'image/jpeg',
+				'file' => '/2026/12/copied.jpg',
+				'alt'  => 'Copied',
+			],
 			self::NO_FILE  => [
 				'mime' => 'image/png',
 				'file' => '',
@@ -135,6 +144,7 @@ final class ImageTest extends TestCase {
 			'deleted'            => [ self::GONE ],
 			'a document'         => [ self::DOCUMENT ],
 			'an image with no file' => [ self::NO_FILE ],
+			'not an attachment' => [ self::NOT_ATTACHMENT ],
 		];
 	}
 

@@ -69,12 +69,17 @@ final class Image {
 	 *
 	 * @param int $id The attachment.
 	 *
+	 * Core's test alone is not quite the question: it asks nothing of an
+	 * id of 0 but the post the loop is on, and never asks whether the post
+	 * is an attachment at all, so a post or a product that happens to carry
+	 * an attachment's meta would pass. Both are asked here first.
+	 *
 	 * @return bool False for 0, a deleted attachment, a post that is not an
 	 *              attachment, and an attachment that is not an image.
 	 * @since 1.0.0
 	 */
 	public static function exists( int $id ): bool {
-		return $id > 0 && wp_attachment_is_image( $id );
+		return $id > 0 && 'attachment' === get_post_type( $id ) && wp_attachment_is_image( $id );
 	}
 
 	/**
