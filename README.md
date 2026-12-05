@@ -18,6 +18,7 @@ forgets the alt text. This asks them one way, and a deleted picture, a PDF or an
 * Ask whether an id is still a picture before choosing what to draw
 * List a picture's copies biggest first, to find the largest one a service will take
 * Find the file behind a copy on this disk, and its type, to measure it before sending it
+* Check a picture a visitor uploaded -- its size, its name and its real type together -- and keep a clean copy of it
 * Read a WAV's waveform, and check one in the waveform player's compact `wp1:` form
 
 It draws no markup -- `wp_get_attachment_image()` already does, with `srcset` and lazy loading -- and it never fetches
@@ -58,6 +59,26 @@ Image::path( $id, 'large' );                            // its file on this disk
 "A picture" is an attachment with a file whose type is an image: core's `wp_attachment_is_image()`, after checking that
 the post is an attachment at all. Prime the attachments of a list first (`_prime_post_caches( $ids, false, true )`) and
 a page of them asks the database twice.
+
+## A picture a visitor uploaded
+
+```php
+use SugarCommerce\Media\Upload;
+
+$checked = Upload::check_image( $file['tmp_name'], $file['name'], Upload::PHOTOS, 8 * MB_IN_BYTES );
+
+if ( ! $checked['ok'] ) {
+	// $checked['reason']: missing, size, type (the name and the bytes disagree, or not a type asked for) or unreadable.
+}
+
+$path = Upload::clean_copy( $file['tmp_name'], $folder . '/photo.jpg', $checked['type'], 2000 ); // '' when it fails
+```
+
+`check_image()` believes neither the name nor the browser: core's `wp_check_filetype_and_ext()` reads the file's real
+type, and `getimagesize()` has to read it as a picture of that type. `clean_copy()` draws the picture again through
+core's image editor, no larger than the side asked for, so what a camera writes into a file -- where it was taken, the
+device -- and anything hidden after the picture is not in the copy. Delete the upload yourself; store the copy where you
+like.
 
 ## A track's waveform
 

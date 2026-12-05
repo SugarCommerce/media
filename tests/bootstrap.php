@@ -216,3 +216,156 @@ function wp_get_attachment_metadata( $id ) {
 function trailingslashit( $value ): string {
 	return rtrim( (string) $value, '/\\' ) . '/';
 }
+
+/**
+ * Core's error, as much of it as Upload asks.
+ */
+final class WP_Error {
+
+	/**
+	 * Constructor.
+	 *
+	 * @param string $code    The code.
+	 * @param string $message The words.
+	 */
+	public function __construct( public string $code = '', public string $message = '' ) {}
+}
+
+/**
+ * Core's: whether a value is an error.
+ *
+ * @param mixed $thing The value.
+ *
+ * @return bool
+ */
+function is_wp_error( $thing ): bool {
+	return $thing instanceof WP_Error;
+}
+
+/**
+ * Core's: the type of a file by its name and by its bytes, the two agreeing.
+ *
+ * Core reads the real type of a picture with finfo and refuses a name
+ * that says otherwise; so does this.
+ *
+ * @param string                $file     The file.
+ * @param string                $filename Its name.
+ * @param array<string, string> $mimes    Extension pattern to type.
+ *
+ * @return array{ext: string|false, type: string|false, proper_filename: string|false}
+ */
+function wp_check_filetype_and_ext( $file, $filename, $mimes = null ): array {
+	$none = [
+		'ext'             => false,
+		'type'            => false,
+		'proper_filename' => false,
+	];
+	$ext  = strtolower( pathinfo( (string) $filename, PATHINFO_EXTENSION ) );
+
+	foreach ( (array) $mimes as $pattern => $type ) {
+		if ( in_array( $ext, explode( '|', (string) $pattern ), true ) ) {
+			$real = ( new finfo( FILEINFO_MIME_TYPE ) )->file( (string) $file );
+
+			return $real === $type ? [
+				'ext'             => $ext,
+				'type'            => $type,
+				'proper_filename' => false,
+			] : $none;
+		}
+	}
+
+	return $none;
+}
+
+/**
+ * Core's image editor, played with GD: it reads a picture's pixels and
+ * writes new ones, as core's GD editor does, and nothing else of the file.
+ */
+final class Media_Test_Editor {
+
+	/**
+	 * The picture.
+	 *
+	 * @var \GdImage
+	 */
+	public \GdImage $image;
+
+	/**
+	 * What resize() was asked, if anything.
+	 *
+	 * @var array<int, int>|null
+	 */
+	public ?array $resized = null;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param \GdImage $image The picture.
+	 */
+	public function __construct( \GdImage $image ) {
+		$this->image = $image;
+	}
+
+	/**
+	 * Its size.
+	 *
+	 * @return array{width: int, height: int}
+	 */
+	public function get_size(): array {
+		return [
+			'width'  => imagesx( $this->image ),
+			'height' => imagesy( $this->image ),
+		];
+	}
+
+	/**
+	 * Fit inside a box.
+	 *
+	 * @param int  $width  Most wide.
+	 * @param int  $height Most high.
+	 * @param bool $crop   Unused.
+	 *
+	 * @return bool
+	 */
+	public function resize( $width, $height, $crop = false ): bool {
+		unset( $crop );
+
+		$this->resized = [ (int) $width, (int) $height ];
+		$scale         = min( $width / imagesx( $this->image ), $height / imagesy( $this->image ) );
+		$this->image   = imagescale( $this->image, (int) round( imagesx( $this->image ) * $scale ), (int) round( imagesy( $this->image ) * $scale ) );
+
+		return true;
+	}
+
+	/**
+	 * Write it.
+	 *
+	 * @param string $destination Where.
+	 * @param string $type        As what.
+	 *
+	 * @return array{path: string}|WP_Error
+	 */
+	public function save( $destination, $type ) {
+		$written = match ( $type ) {
+			'image/png'  => imagepng( $this->image, $destination ),
+			'image/webp' => imagewebp( $this->image, $destination ),
+			default      => imagejpeg( $this->image, $destination, 82 ),
+		};
+
+		return $written ? [ 'path' => $destination ] : new WP_Error( 'image_save_error', 'Not written.' );
+	}
+}
+
+/**
+ * Core's: an editor for a picture, or an error.
+ *
+ * @param string $path The picture.
+ *
+ * @return Media_Test_Editor|WP_Error
+ */
+function wp_get_image_editor( $path ) {
+	$data  = is_readable( (string) $path ) ? (string) file_get_contents( (string) $path ) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A test's own file.
+	$image = '' !== $data ? @imagecreatefromstring( $data ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Not a picture is the answer.
+
+	return $image instanceof \GdImage ? new Media_Test_Editor( $image ) : new WP_Error( 'invalid_image', 'Not a picture.' );
+}
